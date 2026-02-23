@@ -31,8 +31,8 @@ AI Task Planner — это современное веб-приложение д
 
 ```bash
 # 1. Клонируйте репозиторий
-git clone https://github.com/yourusername/ai-task-planner.git
-cd ai-task-planner
+git clone https://github.com/Katuwen/project.git
+cd project
 
 # 2. Откройте файл ии планер.html в браузере
 # На macOS:
