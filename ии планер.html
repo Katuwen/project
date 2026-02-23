@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Task Planner - Умный Планировщик Задач</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        .slide-up { animation: slideUp 0.4s ease-out; }
+        .pulse-ai { animation: pulseAI 2s infinite; }
+        .slide-in-right { animation: slideInRight 0.3s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes pulseAI { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .loader {
+            border: 3px solid #e2e8f0;
+            border-radius: 50%;
+            border-top: 3px solid #3b82f6;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .ai-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .ai-gradient-text { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        
+        .category-work { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+        .category-personal { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+        .category-health { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+        .category-learning { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+        .category-other { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+
+        .task-card:hover { transform: translateY(-2px); }
+        .task-card { transition: all 0.3s ease; }
+
+        .modal-backdrop { backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="ai-gradient text-white p-2.5 rounded-xl shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">AI Task Planner</h1>
+                        <p class="text-xs text-slate-500">Умный планировщик с ИИ</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleAILog()" class="text-sm text-slate-600 hover:text-blue-600 font-medium flex items-center gap-2 transition-colors px-3 py-2 rounded-lg hover:bg-slate-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span class="hidden sm:inline">AI Assistant Log</span>
+                    </button>
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-medium">
+                        <div class="w-2 h-2 bg-green-500 rounded-full pulse-ai"></div>
+                        AI Активен
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Hero Section -->
+        <div class="mb-10 text-center max-w-3xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-full text-sm font-medium mb-4">
+                <span class="pulse-ai">✨</span>
+                Powered by Artificial Intelligence
+            </div>
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Создавайте задачи с помощью ИИ</h2>
+            <p class="text-slate-600 text-lg mb-6">
+                Наш интеллектуальный помощник автоматически определит категорию, оценит время выполнения 
+                и разобьет сложные задачи на подэтапы.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <div class="flex items-center gap-2 px-4 py-2.5 bg-white rounded-xl border border-slate-200 shadow-sm">
+                    <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium">Автокатегоризация</span>
+                </div>
+                <div class="flex items-center gap-2 px-4 py-2.5 bg-white rounded-xl border border-slate-200 shadow-sm">
+                    <div class="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium">Оценка времени</span>
+                </div>
+                <div class="flex items-center gap-2 px-4 py-2.5 bg-white rounded-xl border border-slate-200 shadow-sm">
+                    <div class="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium">Разбивка задач</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-blue-600" id="statTotal">0</div>
+                        <div class="text-xs text-slate-500 font-medium">Всего задач</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-purple-600" id="statComplex">0</div>
+                        <div class="text-xs text-slate-500 font-medium">Сложных задач</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-green-600" id="statTime">0</div>
+                        <div class="text-xs text-slate-500 font-medium">Минут всего</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-orange-600" id="statSubtasks">0</div>
+                        <div class="text-xs text-slate-500 font-medium">Подзадач создано</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-8">
+            <!-- Task Creation Form -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sticky top-24">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="ai-gradient text-white p-2 rounded-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-slate-900">Новая задача</h3>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label for="taskDescription" class="block text-sm font-medium text-slate-700 mb-2">
+                                Описание задачи <span class="text-red-500">*</span>
+                            </label>
+                            <textarea id="taskDescription" rows="4" 
+                                class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all resize-none text-slate-800 placeholder-slate-400 text-sm"
+                                placeholder="Опишите задачу подробно... Например: Подготовить квартальный отчет по продажам"></textarea>
+                        </div>
+                        
+                        <div class="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                            <input type="checkbox" id="isComplex" 
+                                class="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 transition-colors">
+                            <label for="isComplex" class="text-sm text-slate-700 cursor-pointer flex-1">
+                                <span class="font-medium">🤖 Сложная задача</span>
+                                <span class="block text-xs text-slate-500">AI разобьет на подзадачи</span>
+                            </label>
+                        </div>
+                        
+                        <button id="createBtn" onclick="createTask()" 
+                            class="w-full ai-gradient text-white px-6 py-3 rounded-xl font-semibold transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2">
+                            <span>Создать с ИИ</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+
+                        <!-- AI Processing Status -->
+                        <div id="loadingState" class="hidden mt-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border border-blue-200">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="loader"></div>
+                                <div class="text-sm font-semibold text-blue-800" id="loadingText">ИИ анализирует задачу...</div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2 text-xs text-slate-600">
+                                    <div id="step1" class="w-5 h-5 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-white opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </div>
+                                    <span>Определение категории</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-slate-600">
+                                    <div id="step2" class="w-5 h-5 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-white opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </div>
+                                    <span>Оценка времени выполнения</span>
+                                </div>
+                                <div id="step3Container" class="hidden flex items-center gap-2 text-xs text-slate-600">
+                                    <div id="step3" class="w-5 h-5 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-white opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </div>
+                                    <span>Разбивка на подзадачи</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task List -->
+            <div class="lg:col-span-2">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-slate-900">Ваши задачи</h3>
+                    <div class="flex items-center gap-2">
+                        <select id="filterCategory" onchange="renderTasks()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="all">Все категории</option>
+                            <option value="Работа">Работа</option>
+                            <option value="Личное">Личное</option>
+                            <option value="Здоровье">Здоровье</option>
+                            <option value="Обучение">Обучение</option>
+                            <option value="Другое">Другое</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="taskList" class="space-y-4">
+                    <div id="emptyState" class="text-center py-16 text-slate-400 bg-white rounded-2xl border border-slate-200 border-dashed">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                        </div>
+                        <p class="text-lg font-medium text-slate-600">Список задач пуст</p>
+                        <p class="text-sm">Создайте первую задачу с помощью ИИ!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- AI Assistant Log Modal -->
+    <div id="aiLogModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[85vh] overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between p-6 border-b border-slate-200 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="ai-gradient text-white p-2.5 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900">AI Assistant Log</h3>
+                        <p class="text-xs text-slate-500">История промптов и взаимодействий с ИИ</p>
+                    </div>
+                </div>
+                <button onclick="toggleAILog()" class="text-slate-400 hover:text-slate-600 transition-colors p-2 hover:bg-slate-100 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200 flex-shrink-0">
+                <button onclick="switchLogTab('prompts')" id="tab-prompts" class="flex-1 px-4 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50">
+                    📝 Промпты разработки
+                </button>
+                <button onclick="switchLogTab('interactions')" id="tab-interactions" class="flex-1 px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:bg-slate-50">
+                    🤖 Взаимодействия с задачами
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto flex-1" id="aiLogContent">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm text-slate-600 mb-2">© 2024 AI Task Planner. Разработано с использованием ИИ на всех этапах.</p>
+            <div class="flex flex-wrap justify-center gap-4 text-xs text-slate-500">
+                <span class="flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Проектирование с ИИ
+                </span>
+                <span class="flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Генерация кода
+                </span>
+                <span class="flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Тестирование
+                </span>
+                <span class="flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Рефакторинг
+                </span>
+                <span class="flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Документация
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ============================================
+        // AI TASK PLANNER - Frontend Application
+        // ============================================
+        // Исправленная версия с работающим созданием задач
+        // ============================================
+
+        // --- Application State ---
+        let tasks = [];
+        let stats = { total: 0, complex: 0, totalTime: 0, totalSubtasks: 0 };
+        let aiInteractions = [];
+        let currentLogTab = 'prompts';
+
+        // --- AI Service Mock ---
+        const CATEGORIES = ['Работа', 'Личное', 'Здоровье', 'Обучение', 'Другое'];
+        
+        const SUBTASKS_POOL = [
+            "Изучить требования и документацию",
+            "Собрать необходимые данные и материалы",
+            "Согласовать с заинтересованными сторонами",
+            "Написать черновик/прототип",
+            "Провести тестирование и проверку",
+            "Подготовить финальную версию",
+            "Отправить результат и получить обратную связь",
+            "Внести правки по результатам ревью",
+            "Документировать процесс и результаты",
+            "Провести презентацию для команды"
+        ];
+
+        // AI Prompt Templates
+        const AI_PROMPTS = {
+            categorization: `Отнеси эту задачу к одной из категорий: работа, личное, здоровье, обучение, другое. Верни только название категории. Задача: "{description}"`,
+            timeEstimation: `Оцени, сколько минут займет выполнение этой задачи. Учти, что это ежедневная задача в планировщике. Верни только число (минуты). Задача: "{description}"`,
+            subtaskBreakdown: `Разбей эту сложную задачу на 3 конкретных подзадачи. Каждая подзадача должна быть actionable и понятной. Верни список подзадач в формате JSON массива строк. Задача: "{description}"`
+        };
+
+        // Development Prompts Log
+        const DEVELOPMENT_PROMPTS = [
+            {
+                stage: "Этап 1: Проектирование",
+                prompt: "Создай детальный план проекта (структуру папок и файлов) для приложения 'Умный планировщик задач' на JavaScript/HTML/CSS.",
+                aiResponse: "ИИ сгенерировал структуру проекта с компонентами: TaskModel, UserService, AIService, TaskForm, TaskList, TaskCard.",
+                improvements: "Применил компонентный подход, разделил логику на отдельные функции."
+            },
+            {
+                stage: "Этап 2: Автокатегоризация",
+                prompt: "Отнеси эту задачу к одной из категорий: работа, личное, здоровье, обучение, другое. Верни только название категории.",
+                aiResponse: "ИИ анализирует ключевые слова в описании задачи и определяет наиболее подходящую категорию.",
+                improvements: "Добавил обработку случаев когда категория не определена."
+            },
+            {
+                stage: "Этап 2: Оценка времени",
+                prompt: "Оцени, сколько минут займет выполнение этой задачи: '{описание}'. Верни только число.",
+                aiResponse: "ИИ оценивает время на основе длины описания и ключевых слов сложности.",
+                improvements: "Добавил валидацию ответа ИИ."
+            },
+            {
+                stage: "Этап 3: Тестирование",
+                prompt: "Напиши unit-тесты для функции парсинга ответа ИИ и функции создания задачи.",
+                aiResponse: "ИИ предложил тесты с использованием Jest для фронтенда.",
+                improvements: "Реализовал обработку ошибок с try-catch блоками."
+            },
+            {
+                stage: "Этап 4: Рефакторинг",
+                prompt: "Проведи рефакторинг этого кода. Предложи улучшения для читаемости и производительности.",
+                aiResponse: "ИИ предложил вынести повторяющуюся логику и добавить обработку ошибок.",
+                improvements: "Применил все рекомендации."
+            },
+            {
+                stage: "Этап 5: AI Агент",
+                prompt: "Реализуй AI-агента: если задача сложная, разбей её на 3 подзадачи.",
+                aiResponse: "ИИ создал агента который при флаге isComplex=true запускает дополнительный промпт.",
+                improvements: "Добавил визуальную индикацию процесса разбивки задач."
+            }
+        ];
+
+        /**
+         * Симулирует вызов AI API
+         */
+        async function simulateAICall(description, type) {
+            const delay = Math.random() * 800 + 400;
+            await new Promise(resolve => setTimeout(resolve, delay));
+
+            const desc = description.toLowerCase();
+
+            switch(type) {
+                case 'category':
+                    if (desc.includes('отчет') || desc.includes('работа') || desc.includes('проект') || desc.includes('встреча') || desc.includes('презентация') || desc.includes('совещание')) {
+                        return 'Работа';
+                    } else if (desc.includes('спорт') || desc.includes('врач') || desc.includes('тренировка') || desc.includes('бег') || desc.includes('йога') || desc.includes('медицинск')) {
+                        return 'Здоровье';
+                    } else if (desc.includes('курс') || desc.includes('учеба') || desc.includes('книга') || desc.includes('изучить') || desc.includes('язык') || desc.includes('образован')) {
+                        return 'Обучение';
+                    } else if (desc.includes('семья') || desc.includes('дом') || desc.includes('покупк') || desc.includes('уборка') || desc.includes('кухня')) {
+                        return 'Личное';
+                    }
+                    return CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+                    
+                case 'time':
+                    const baseTime = 30;
+                    const lengthBonus = Math.min(description.length / 10, 60);
+                    const complexityKeywords = ['сложный', 'большой', 'полный', 'детальный', 'масштабный', 'квартальный', 'годовой'];
+                    const complexityBonus = complexityKeywords.some(k => desc.includes(k)) ? 30 : 0;
+                    return Math.round(baseTime + lengthBonus + complexityBonus + Math.random() * 20);
+                    
+                case 'subtasks':
+                    const shuffled = [...SUBTASKS_POOL].sort(() => 0.5 - Math.random());
+                    return shuffled.slice(0, 3);
+                    
+                default:
+                    throw new Error('Неизвестный тип AI операции');
+            }
+        }
+
+        /**
+         * Основная функция создания задачи с AI обработкой
+         */
+        async function createTask() {
+            console.log('createTask called');
+            
+            const input = document.getElementById('taskDescription');
+            const isComplex = document.getElementById('isComplex').checked;
+            const btn = document.getElementById('createBtn');
+            const loading = document.getElementById('loadingState');
+            const loadingText = document.getElementById('loadingText');
+            
+            // Валидация
+            if (!input.value.trim()) {
+                input.classList.add('ring-2', 'ring-red-500', 'border-red-500');
+                setTimeout(() => input.classList.remove('ring-2', 'ring-red-500', 'border-red-500'), 2000);
+                input.focus();
+                return;
+            }
+
+            const description = input.value.trim();
+            console.log('Creating task:', description);
+
+            // UI: Состояние загрузки
+            btn.disabled = true;
+            btn.innerHTML = '<div class="loader w-5 h-5 border-white border-t-transparent mr-2"></div> Обработка...';
+            loading.classList.remove('hidden');
+            document.getElementById('step3Container').classList.toggle('hidden', !isComplex);
+            
+            // Сброс шагов
+            ['step1', 'step2', 'step3'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.remove('bg-green-500');
+                el.classList.add('bg-slate-200');
+                el.querySelector('svg').classList.add('opacity-0');
+            });
+
+            try {
+                // Шаг 1: AI Категоризация
+                loadingText.textContent = 'ИИ определяет категорию...';
+                await new Promise(r => setTimeout(r, 200));
+                const category = await simulateAICall(description, 'category');
+                console.log('Category:', category);
+                completeStep('step1');
+                
+                // Шаг 2: AI Оценка времени
+                loadingText.textContent = 'ИИ оценивает время выполнения...';
+                await new Promise(r => setTimeout(r, 200));
+                const timeEstimate = await simulateAICall(description, 'time');
+                console.log('Time:', timeEstimate);
+                completeStep('step2');
+                
+                // Шаг 3: AI Разбивка задач (если сложная)
+                let subtasks = [];
+                if (isComplex) {
+                    loadingText.textContent = 'AI Агент разбивает задачу на подэтапы...';
+                    await new Promise(r => setTimeout(r, 200));
+                    subtasks = await simulateAICall(description, 'subtasks');
+                    console.log('Subtasks:', subtasks);
+                    completeStep('step3');
+                }
+
+                // Создание объекта задачи
+                const task = {
+                    id: Date.now(),
+                    description: description,
+                    category: category,
+                    time: timeEstimate,
+                    isComplex: isComplex,
+                    subtasks: subtasks,
+                    completed: false,
+                    createdAt: new Date().toLocaleString('ru-RU', {
+                        day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+                    })
+                };
+
+                console.log('Task created:', task);
+
+                // Добавление в состояние
+                tasks.push(task);
+                console.log('Tasks array:', tasks);
+                
+                updateStats();
+                renderTasks();
+                logAIInteraction(description, category, timeEstimate, subtasks);
+
+                // Сброс формы
+                input.value = '';
+                document.getElementById('isComplex').checked = false;
+
+            } catch (error) {
+                console.error('AI Processing Error:', error);
+                alert('Ошибка при обработке задачи ИИ: ' + error.message);
+            } finally {
+                // Сброс кнопки
+                btn.disabled = false;
+                btn.innerHTML = `
+                    <span>Создать с ИИ</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" />
+                    </svg>
+                `;
+                loading.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Отметка шага AI обработки как завершенного
+         */
+        function completeStep(stepId) {
+            const el = document.getElementById(stepId);
+            el.classList.remove('bg-slate-200');
+            el.classList.add('bg-green-500');
+            el.querySelector('svg').classList.remove('opacity-0');
+        }
+
+        /**
+         * Обновление отображения статистики
+         */
+        function updateStats() {
+            stats.total = tasks.length;
+            stats.complex = tasks.filter(t => t.isComplex).length;
+            stats.totalTime = tasks.reduce((sum, t) => sum + t.time, 0);
+            stats.totalSubtasks = tasks.reduce((sum, t) => sum + t.subtasks.length, 0);
+
+            animateNumber('statTotal', stats.total);
+            animateNumber('statComplex', stats.complex);
+            animateNumber('statTime', stats.totalTime);
+            animateNumber('statSubtasks', stats.totalSubtasks);
+        }
+
+        /**
+         * Анимация изменения чисел
+         */
+        function animateNumber(elementId, target) {
+            const element = document.getElementById(elementId);
+            const current = parseInt(element.textContent) || 0;
+            
+            if (current !== target) {
+                const increment = target > current ? 1 : -1;
+                element.textContent = current + increment;
+                setTimeout(() => animateNumber(elementId, target), 30);
+            } else {
+                element.textContent = target;
+            }
+        }
+
+        /**
+         * Рендеринг списка задач с фильтрацией
+         */
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            const emptyState = document.getElementById('emptyState');
+            const filter = document.getElementById('filterCategory').value;
+
+            const filteredTasks = filter === 'all' 
+                ? tasks 
+                : tasks.filter(t => t.category === filter);
+
+            // Очищаем список (кроме emptyState)
+            const existingCards = list.querySelectorAll('.task-card');
+            existingCards.forEach(card => card.remove());
+
+            if (filteredTasks.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            filteredTasks.forEach((task, index) => {
+                const card = createTaskCard(task);
+                card.style.animationDelay = (index * 0.1) + 's';
+                list.appendChild(card);
+            });
+        }
+
+        /**
+         * Создание HTML элемента карточки задачи
+         */
+        function createTaskCard(task) {
+            const div = document.createElement('div');
+            div.className = 'task-card bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-lg transition-all slide-up group relative overflow-hidden';
+            
+            const categoryClass = {
+                'Работа': 'category-work',
+                'Личное': 'category-personal',
+                'Здоровье': 'category-health',
+                'Обучение': 'category-learning',
+                'Другое': 'category-other'
+            }[task.category] || 'category-other';
+
+            let subtasksHtml = '';
+            if (task.subtasks && task.subtasks.length > 0) {
+                subtasksHtml = `
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="ai-gradient text-white p-1.5 rounded-md">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold text-purple-600 uppercase tracking-wider">AI Подзадачи</span>
+                        </div>
+                        <ul class="space-y-2">
+                            ${task.subtasks.map((st, idx) => `
+                                <li class="flex items-start gap-2.5 text-sm text-slate-600">
+                                    <span class="flex-shrink-0 w-5 h-5 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs font-medium">${idx + 1}</span>
+                                    <span class="pt-0.5">${st}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            div.innerHTML = `
+                <div class="absolute top-0 left-0 w-1 h-full ai-gradient"></div>
+                <div class="pl-3">
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="text-xs font-medium text-slate-400">${task.createdAt}</span>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-medium border ${categoryClass}">
+                                ${task.category}
+                            </span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                ${task.time} мин
+                            </span>
+                        </div>
+                    </div>
+                    <h4 class="text-base font-semibold text-slate-800 mb-2">${task.description}</h4>
+                    ${task.isComplex ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-orange-50 text-orange-700 rounded text-xs font-medium mb-2">🤖 Сложная задача</span>' : ''}
+                    ${task.completed ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-green-50 text-green-700 rounded text-xs font-medium mb-2">✅ Выполнено</span>' : ''}
+                    ${subtasksHtml}
+                    
+                    <div class="mt-4 flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onclick="deleteTask(${task.id})" class="text-xs text-red-500 hover:text-red-700 font-medium flex items-center gap-1.5 transition-colors px-2 py-1 rounded hover:bg-red-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Удалить
+                        </button>
+                        <button onclick="toggleComplete(${task.id})" class="text-xs ${task.completed ? 'text-slate-500' : 'text-green-500 hover:text-green-700'} font-medium flex items-center gap-1.5 transition-colors px-2 py-1 rounded hover:bg-green-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            ${task.completed ? 'Отменить' : 'Выполнено'}
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            return div;
+        }
+
+        /**
+         * Удаление задачи
+         */
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            updateStats();
+            renderTasks();
+        }
+
+        /**
+         * Переключение статуса выполнения задачи
+         */
+        function toggleComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                renderTasks();
+            }
+        }
+
+        // --- AI Assistant Log ---
+        
+        function logAIInteraction(description, category, time, subtasks) {
+            const logEntry = {
+                id: Date.now(),
+                timestamp: new Date().toLocaleString('ru-RU'),
+                description: description,
+                category: category,
+                time: time,
+                subtasks: subtasks || [],
+                prompts: {
+                    categorization: AI_PROMPTS.categorization.replace('{description}', description),
+                    timeEstimation: AI_PROMPTS.timeEstimation.replace('{description}', description),
+                    subtaskBreakdown: subtasks && subtasks.length > 0 ? AI_PROMPTS.subtaskBreakdown.replace('{description}', description) : null
+                }
+            };
+            aiInteractions.unshift(logEntry);
+            if (currentLogTab === 'interactions') {
+                renderAILog();
+            }
+        }
+
+        function renderAILog() {
+            const content = document.getElementById('aiLogContent');
+            
+            if (currentLogTab === 'prompts') {
+                content.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                            <h4 class="font-semibold text-blue-800 mb-2">📋 О разделе</h4>
+                            <p class="text-sm text-blue-700">Здесь представлены ключевые промпты, использованные при разработке приложения на всех 5 этапах задания.</p>
+                        </div>
+                        ${DEVELOPMENT_PROMPTS.map((item) => `
+                            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                                <div class="bg-slate-50 px-4 py-3 border-b border-slate-200">
+                                    <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider">${item.stage}</span>
+                                </div>
+                                <div class="p-4 space-y-4">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-600 mb-2 flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-xs">📝</span>
+                                            Промпт:
+                                        </p>
+                                        <div class="bg-white rounded-lg p-3 border border-slate-200">
+                                            <code class="text-xs text-slate-700 block whitespace-pre-wrap font-mono">${item.prompt}</code>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-600 mb-2 flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded bg-green-100 text-green-600 flex items-center justify-center text-xs">🤖</span>
+                                            Ответ ИИ:
+                                        </p>
+                                        <div class="bg-white rounded-lg p-3 border border-slate-200">
+                                            <p class="text-sm text-slate-700">${item.aiResponse}</p>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-600 mb-2 flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded bg-orange-100 text-orange-600 flex items-center justify-center text-xs">✨</span>
+                                            Примененные улучшения:
+                                        </p>
+                                        <div class="bg-white rounded-lg p-3 border border-slate-200">
+                                            <p class="text-sm text-slate-700">${item.improvements}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                if (aiInteractions.length === 0) {
+                    content.innerHTML = `
+                        <div class="text-center py-12 text-slate-400">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+                            <p class="text-lg font-medium text-slate-600">История пуста</p>
+                            <p class="text-sm">Создайте задачу, чтобы увидеть логи взаимодействий с ИИ</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                content.innerHTML = `
+                    <div class="space-y-4">
+                        ${aiInteractions.map((entry) => `
+                            <div class="border border-slate-200 rounded-xl overflow-hidden slide-in-right">
+                                <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                                    <span class="text-xs font-medium text-slate-500">${entry.timestamp}</span>
+                                    <span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full font-medium">${entry.category}</span>
+                                </div>
+                                <div class="p-4 space-y-4">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-600 mb-1">Задача:</p>
+                                        <p class="text-sm text-slate-800 font-medium">${entry.description}</p>
+                                    </div>
+                                    <div class="grid sm:grid-cols-2 gap-3">
+                                        <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                                            <p class="text-xs font-semibold text-green-700 mb-1">⏱️ Оценка времени:</p>
+                                            <p class="text-sm text-green-800 font-medium">${entry.time} минут</p>
+                                        </div>
+                                        ${entry.subtasks && entry.subtasks.length > 0 ? `
+                                        <div class="bg-orange-50 rounded-lg p-3 border border-orange-200">
+                                            <p class="text-xs font-semibold text-orange-700 mb-1">🤖 Подзадачи (${entry.subtasks.length}):</p>
+                                            <ul class="text-xs text-orange-800 list-disc list-inside">
+                                                ${entry.subtasks.map(st => `<li>${st}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                    <div class="pt-3 border-t border-slate-200">
+                                        <p class="text-xs font-semibold text-slate-600 mb-2">📝 Промпты использованные для ИИ:</p>
+                                        <div class="space-y-2">
+                                            <div class="bg-white rounded-lg p-3 border border-slate-200">
+                                                <p class="text-xs font-medium text-purple-600 mb-1">Категоризация:</p>
+                                                <code class="text-xs text-slate-600 block whitespace-pre-wrap font-mono bg-slate-50 p-2 rounded">${entry.prompts.categorization}</code>
+                                            </div>
+                                            <div class="bg-white rounded-lg p-3 border border-slate-200">
+                                                <p class="text-xs font-medium text-green-600 mb-1">Оценка времени:</p>
+                                                <code class="text-xs text-slate-600 block whitespace-pre-wrap font-mono bg-slate-50 p-2 rounded">${entry.prompts.timeEstimation}</code>
+                                            </div>
+                                            ${entry.prompts.subtaskBreakdown ? `
+                                            <div class="bg-white rounded-lg p-3 border border-slate-200">
+                                                <p class="text-xs font-medium text-orange-600 mb-1">Разбивка задач:</p>
+                                                <code class="text-xs text-slate-600 block whitespace-pre-wrap font-mono bg-slate-50 p-2 rounded">${entry.prompts.subtaskBreakdown}</code>
+                                            </div>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        function switchLogTab(tab) {
+            currentLogTab = tab;
+            document.getElementById('tab-prompts').className = tab === 'prompts' 
+                ? 'flex-1 px-4 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                : 'flex-1 px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:bg-slate-50';
+            document.getElementById('tab-interactions').className = tab === 'interactions'
+                ? 'flex-1 px-4 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                : 'flex-1 px-4 py-3 text-sm font-medium text-slate-600 border-b-2 border-transparent hover:bg-slate-50';
+            renderAILog();
+        }
+
+        function toggleAILog() {
+            const modal = document.getElementById('aiLogModal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                renderAILog();
+            }
+        }
+
+        // Закрытие модального окна при клике вне его
+        document.getElementById('aiLogModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                toggleAILog();
+            }
+        });
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('App initialized');
+            renderTasks();
+            updateStats();
+            
+            // Добавление демо-задач
+            const demoTasks = [
+                {
+                    id: 1,
+                    description: 'Подготовить презентацию для квартального совещания',
+                    category: 'Работа',
+                    time: 90,
+                    isComplex: true,
+                    subtasks: ['Собрать необходимые данные и материалы', 'Написать черновик/прототип', 'Подготовить финальную версию'],
+                    completed: false,
+                    createdAt: new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+                },
+                {
+                    id: 2,
+                    description: 'Записаться на прием к врачу',
+                    category: 'Здоровье',
+                    time: 25,
+                    isComplex: false,
+                    subtasks: [],
+                    completed: false,
+                    createdAt: new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+                }
+            ];
+            
+            demoTasks.forEach(task => {
+                tasks.push(task);
+                aiInteractions.push({
+                    id: task.id,
+                    timestamp: task.createdAt,
+                    description: task.description,
+                    category: task.category,
+                    time: task.time,
+                    subtasks: task.subtasks,
+                    prompts: {
+                        categorization: AI_PROMPTS.categorization.replace('{description}', task.description),
+                        timeEstimation: AI_PROMPTS.timeEstimation.replace('{description}', task.description),
+                        subtaskBreakdown: task.subtasks.length > 0 ? AI_PROMPTS.subtaskBreakdown.replace('{description}', task.description) : null
+                    }
+                });
+            });
+            
+            updateStats();
+            renderTasks();
+        });
+
+        // Делаем функции глобально доступными
+        window.createTask = createTask;
+        window.deleteTask = deleteTask;
+        window.toggleComplete = toggleComplete;
+        window.toggleAILog = toggleAILog;
+        window.switchLogTab = switchLogTab;
+    </script>
+</body>
+</html>
+
